@@ -1,0 +1,37 @@
+name: checkin reminder
+
+on:
+  workflow_dispatch:
+  # 每天 UTC 15:30 = 北京时间 23:30，在最后一个签到定时 (21:17) 之后 2 小时再检查
+  schedule:
+    - cron: '30 15 * * *'
+
+# 读取 workflow runs 需要 actions:read；keepalive 重启用 workflow 需要 actions:write
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  remind:
+    name: 每日未签到提醒
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: set up python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+
+    - name: run reminder
+      env:
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        WX_PUSHER_APP_TOKEN: ${{ secrets.WX_PUSHER_APP_TOKEN }}
+        WX_PUSHER_UIDS: ${{ secrets.WX_PUSHER_UIDS }}
+        WX_PUSHER_TOPIC_IDS: ${{ secrets.WX_PUSHER_TOPIC_IDS }}
+      run: python checkin_reminder.py
+
+    - name: keep alive
+      uses: liskin/gh-workflow-keepalive@v1
